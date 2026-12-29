@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "1",
+  "name": "awbench",
+  "description": "A hard-oracle benchmark for a served model -- no LLM judge, and no comparison across different item sets.",
+  "url": "https://aitherium.github.io/awbench/",
+  "repository": "https://github.com/Aitherium/awbench",
+  "kind": "tool",
+  "status": "public",
+  "adopt": "Point it at any OpenAI-compatible endpoint, score one model on items that each have an exact oracle, and compare it with a second run only when both scored the same items.",
+  "pairs_with": [
+    "awdk",
+    "awrun",
+    "awevolve"
+  ],
+  "includes": [],
+  "speaks_to": null,
+  "generated_at": "2026-12-29T19:59:40Z"
+}

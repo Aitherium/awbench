@@ -1,0 +1,29 @@
+# awbench
+
+> A hard-oracle benchmark for a served model -- no LLM judge, and no comparison across different item sets.
+
+General benchmarks measure what a model knows. An agent stack needs to know whether it calibrates effort, orders a plan by dependency, declines instead of confabulating and says "could not check" instead of "fine" -- and a judge model cannot settle that, because a judge is a model. Two scores are comparable only when they came from the same items: a count match proves nothing, since swapping an item keeps the count.
+
+## Install
+
+```
+pip install awbench
+```
+
+## Use it in 30 seconds
+
+Point it at any OpenAI-compatible endpoint, score one model on items that each have an exact oracle, and compare it with a second run only when both scored the same items.
+
+## Composes with
+
+- [awdk](https://aitherium.github.io/awdk/) — Build AI agent fleets — 3 lines, any backend, local or cloud.
+- [awrun](https://aitherium.github.io/awrun/) — A priority-aware queue and dispatcher for agentic runs and ad-hoc CI builds. It also judges whether the runner pool is big enough for the queue it is draining, and can ask a host to grow it -- reserving capacity is zero-sum, so a saturated pool needs more of it, not a different share of it.
+- [awevolve](https://aitherium.github.io/awevolve/) — Point an agent at a file and a command that scores it, and let it improve.
+
+## Where it lives
+
+- Repo: https://github.com/Aitherium/awbench
+- Docs: https://aitherium.github.io/awbench/
+- Manifest (keys + the one-line adoption story): https://aitherium.github.io/awbench/aither-manifest.json
+
+Everything Aitherium, in one file for agents: https://aitherium.com/llms.txt

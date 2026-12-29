@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "awbench"
+version = "0.1.0"
+description = "A hard-oracle benchmark for a served model -- no LLM judge, and no comparison across different item sets."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Aitherium", email = "hello@aitherium.com" }]
+# stdlib only, on purpose: a ruler that needs a dependency tree to read a score is
+# one more thing that can be different between two runs you want to compare.
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0"]
+
+[project.scripts]
+awbench = "awbench.cli:main"
+
+[project.urls]
+Homepage = "https://aitherium.github.io/awbench/"
+Documentation = "https://aitherium.github.io/awbench/"
+Repository = "https://github.com/Aitherium/awbench"
+Issues = "https://github.com/Aitherium/awbench/issues"
+
+[tool.setuptools]
+packages = ["awbench"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W"]
+ignore = ["E501", "E402", "E741"]
+
+[tool.ruff.lint.isort]
+# The monorepo's quality gate runs ruff --isolated from the repo root, where awbench
+# is NOT first-party; with this config it is. Agree with the gate that runs in CI.
+known-third-party = ["awbench"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
