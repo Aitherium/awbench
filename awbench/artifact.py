@@ -129,6 +129,9 @@ def load(path: str) -> Dict[str, Any]:
     result = doc.get("result")
     if not isinstance(result, dict):
         raise ArtifactError(f"{path}: no `result` object -- not an awbench artifact")
+    meta = doc.get("awbench")
+    if meta is not None and not isinstance(meta, dict):
+        raise ArtifactError(f"{path}: `awbench` metadata must be a JSON object")
     return doc
 
 

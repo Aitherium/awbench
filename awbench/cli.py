@@ -44,8 +44,33 @@ def _utf8_stdout() -> None:
 
 def _write_json(path: str, doc: Dict[str, Any]) -> None:
     # Bytes, not text mode: text mode writes CRLF on Windows, and a result file
-    # should be byte-identical wherever it was produced.
-    Path(path).write_bytes((json.dumps(doc, indent=2, default=str) + "\n").encode("utf-8"))
+    # should be byte-identical wherever it was produced. Write via sibling temp
+    # file + os.replace so an interrupted write never corrupts a prior artifact.
+    import tempfile
+
+    dest = Path(path)
+    payload = (json.dumps(doc, indent=2, default=str) + "\n").encode("utf-8")
+    fd, tmp_name = tempfile.mkstemp(prefix=f".{dest.name}.", suffix=".tmp", dir=str(dest.parent))
+    os.close(fd)
+    tmp = Path(tmp_name)
+    try:
+        tmp.write_bytes(payload)
+        os.replace(tmp, dest)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
+
+
+def _check_writable_json_target(path: str) -> Optional[str]:
+    dest = Path(path)
+    if dest.exists() and dest.is_dir():
+        return f"{path} is a directory"
+    parent = dest.parent
+    if not parent.exists() or not parent.is_dir():
+        return f"parent directory does not exist: {parent}"
+    if not os.access(parent, os.W_OK):
+        return f"directory is not writable: {parent}"
+    return None
 
 
 def _print_result(result: Dict[str, Any]) -> None:
@@ -73,6 +98,17 @@ def cmd_run(args: argparse.Namespace) -> int:
         print(f"unknown dimension(s): {unknown}; known: {list(bench.DIMENSIONS)}",
               file=sys.stderr)
         return 2
+    if args.max_tokens <= 0:
+        print(f"--max-tokens must be positive, got {args.max_tokens}", file=sys.stderr)
+        return 2
+    if args.timeout <= 0:
+        print(f"--timeout must be positive, got {args.timeout}", file=sys.stderr)
+        return 2
+    if args.json:
+        err = _check_writable_json_target(args.json)
+        if err:
+            print(f"cannot write --json target: {err}", file=sys.stderr)
+            return 2
     api_key = None
     if args.api_key_env:
         api_key = os.environ.get(args.api_key_env)

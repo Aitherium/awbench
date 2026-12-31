@@ -115,6 +115,7 @@ def make_turn_fn(url: str, model: str, *, max_tokens: int = 2048,
         The turn function. It raises on any transport or protocol failure.
     """
     target = chat_completions_url(url)
+    safe_target = redact_endpoint(target)
     context = ssl.create_default_context(cafile=ca_bundle) if ca_bundle else None
     headers = {"Content-Type": "application/json", "Accept": "application/json",
                "User-Agent": user_agent}
@@ -126,8 +127,16 @@ def make_turn_fn(url: str, model: str, *, max_tokens: int = 2048,
                    "temperature": TEMPERATURE}
         req = urllib.request.Request(target, data=json.dumps(payload).encode("utf-8"),
                                      headers=headers, method="POST")
-        with urllib.request.urlopen(req, timeout=timeout, context=context) as resp:
-            body = json.loads(resp.read())
+        try:
+            with urllib.request.urlopen(req, timeout=timeout, context=context) as resp:
+                body = json.loads(resp.read())
+        except Exception as exc:
+            # Never leak a query-string key (e.g. ?api_key=...) into progress logs or artifacts.
+            msg_text = str(exc)
+            if target != safe_target and target in msg_text:
+                msg_text = msg_text.replace(target, safe_target)
+                raise RuntimeError(f"{type(exc).__name__}: {msg_text}") from None
+            raise
         if not isinstance(body, dict):
             raise RuntimeError("the response is not a JSON object")
         choices = body.get("choices") or []
@@ -135,7 +144,11 @@ def make_turn_fn(url: str, model: str, *, max_tokens: int = 2048,
             raise RuntimeError("200 with no choices")
         if served is not None:
             served.append(str(body.get("model") or ""))
-        msg = choices[0].get("message") or {}
+        msg = choices[0].get("message")
+        if msg is None:
+            msg = {}
+        elif not isinstance(msg, dict):
+            raise RuntimeError("choice message is not a JSON object")
         return (_text_of(msg.get("content")), str(choices[0].get("finish_reason") or ""))
 
     return turn_fn
