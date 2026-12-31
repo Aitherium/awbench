@@ -189,3 +189,32 @@ def test_module_entry_point_runs_the_self_test():
                           capture_output=True, text=True, encoding="utf-8", timeout=300)
     assert proc.returncode == 0, proc.stdout[-800:] + proc.stderr[-800:]
     assert "PASSED" in proc.stdout
+
+
+def test_fail_fast_before_model_calls_on_bad_flags_and_unwritable_json(served, base_url, tmp_path):
+    assert cli.main(["run", "--model", "m1", "--url", base_url, "--max-tokens", "0"]) == 2
+    assert cli.main(["run", "--model", "m1", "--url", base_url, "--timeout", "-1"]) == 2
+    assert cli.main(["run", "--model", "m1", "--url", base_url,
+                     "--json", str(tmp_path / "missing_dir" / "out.json")]) == 2
+    assert cli.main(["run", "--model", "m1", "--url", base_url,
+                     "--json", str(tmp_path)]) == 2
+    assert served.seen == []
+
+
+def test_transport_error_redacts_query_string_secrets(monkeypatch):
+    def _boom(req, **_kw):
+        raise RuntimeError(f"failed talking to {req.full_url}")
+
+    monkeypatch.setattr(driver.urllib.request, "urlopen", _boom)
+    turn_fn = driver.make_turn_fn("https://gw.example.test/v1?api_key=TOPSECRET99", "m1")
+    with pytest.raises(RuntimeError) as excinfo:
+        turn_fn([{"role": "user", "content": "hi"}])
+    assert "TOPSECRET99" not in str(excinfo.value)
+    assert "https://gw.example.test/v1/chat/completions" in str(excinfo.value)
+
+
+def test_artifact_load_refuses_non_dict_awbench_metadata(tmp_path):
+    bad = tmp_path / "bad_meta.json"
+    bad.write_text(json.dumps({"result": {}, "awbench": "corrupt"}), encoding="utf-8")
+    with pytest.raises(artifact.ArtifactError, match="metadata"):
+        artifact.load(str(bad))
